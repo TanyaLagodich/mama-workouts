@@ -262,10 +262,24 @@ function queueOp(op){
   flush().then(pull);
 }
 let flushing = false;
-const APP_VERSION = "v6";
+const APP_VERSION = "v7";
 function syncNote(msg){ store.set("sync", {msg, at:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}); }
 // Запись идёт GET-запросом: ?key=…&op={…}. Скрипт записывает действие (без дублей по id)
 // и сразу возвращает актуальные отметки.
+// JSONP: ответ таблицы подключается как <script>, поэтому CORS не мешает.
+let jsonpN = 0;
+function callSheet(params){
+  return new Promise((resolve, reject)=>{
+    const cb = "__sheet" + (++jsonpN) + "_" + Date.now();
+    const s = document.createElement("script");
+    const timer = setTimeout(()=>{ cleanup(); reject(new Error("таблица не ответила")); }, 20000);
+    function cleanup(){ clearTimeout(timer); try{ delete window[cb]; }catch(e){ window[cb]=undefined; } s.remove(); }
+    window[cb] = (j)=>{ cleanup(); resolve(j); };
+    s.onerror = ()=>{ cleanup(); reject(new Error("не загрузилось")); };
+    s.src = SYNC_URL + "?key=" + encodeURIComponent(SYNC_KEY) + params + "&callback=" + cb + "&t=" + Date.now();
+    document.head.appendChild(s);
+  });
+}
 function applyServer(j){
   const got = new Set(j.ids || []);
   store.set("queue", store.get("queue", []).filter(op => op.id && !got.has(op.id)));
@@ -284,21 +298,18 @@ async function flush(){
   store.set("queue", store.get("queue", []).filter(op => op.id));
   try{
     for(const op of store.get("queue", [])){
-      const url = SYNC_URL + "?key=" + encodeURIComponent(SYNC_KEY) + "&op=" + encodeURIComponent(JSON.stringify(op)) + "&t=" + Date.now();
-      const r = await fetch(url);
-      const j = await r.json();
+      const j = await callSheet("&op=" + encodeURIComponent(JSON.stringify(op)));
       if(!j.ok){ syncNote("таблица не приняла: " + (j.error||"ok:false")); break; }
       applyServer(j);
     }
-  }catch(e){ syncNote("нет связи, отправлю позже"); }
+  }catch(e){ syncNote("отправка: " + (e && e.message || e)); }
   flushing = false;
 }
 async function pull(){
   if(!SYNC_URL) return;
   try{
-    const r = await fetch(SYNC_URL + "?key=" + encodeURIComponent(SYNC_KEY) + "&t=" + Date.now());
-    const j = await r.json();
-    if(!j.ok){ syncNote("загрузка: ok:false"); return; }
+    const j = await callSheet("");
+    if(!j.ok){ syncNote("загрузка: " + (j.error||"ok:false")); return; }
     applyServer(j);
   }catch(e){ syncNote("загрузка: " + (e && e.message || e)); }
   if(state.screen==="home" || state.screen==="list") render();

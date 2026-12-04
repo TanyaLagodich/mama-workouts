@@ -262,7 +262,14 @@ function queueOp(op){
   flush().then(pull);
 }
 let flushing = false;
-const APP_VERSION = "v8";
+// Одноразовая очистка тестовых данных на устройстве: после неё источник правды — только таблица.
+// Чтобы ещё раз всё обнулить на всех устройствах, увеличь число RESET_GEN.
+const RESET_GEN = 1;
+if(store.get("resetGen", 0) < RESET_GEN){
+  ["done","queue","sync"].forEach(k=>{ try{ localStorage.removeItem("mt_"+k); }catch(e){} });
+  store.set("resetGen", RESET_GEN);
+}
+const APP_VERSION = "v9";
 function syncNote(msg){ store.set("sync", {msg, at:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}); }
 // Запись идёт GET-запросом: ?key=…&op={…}. Скрипт записывает действие (без дублей по id)
 // и сразу возвращает актуальные отметки.

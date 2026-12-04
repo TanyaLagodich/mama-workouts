@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f1ea">
+<title>Мои тренировки</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Тренировки">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-512.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root{
+    --bg:#f6f1ea; --card:#fffdf9; --ink:#2b2622; --soft:#7a7068; --line:#e4dbcf;
+    --accent:#a0583c; --accent2:#f1e3d8; --ok:#4f7a52; --okbg:#e5efe3;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:18px;line-height:1.4}
+  .wrap{max-width:520px;margin:0 auto;padding:18px 16px calc(28px + env(safe-area-inset-bottom));min-height:100vh;display:flex;flex-direction:column}
+  h1{font-size:28px;margin:6px 0 2px}
+  h2{font-size:20px;margin:22px 0 10px}
+  .muted{color:var(--soft)}
+  .small{font-size:15px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{flex:1;min-width:64px;padding:14px 0;border-radius:14px;border:2px solid var(--line);background:var(--card);
+    font-size:18px;font-weight:600;color:var(--ink);text-align:center}
+  .chip.on{border-color:var(--accent);background:var(--accent2);color:var(--accent)}
+  .daycard{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:18px;
+    padding:16px 18px;margin-bottom:12px;font:inherit;color:inherit}
+  .daycard b{font-size:22px}
+  .daycard .badge{float:right;font-size:14px;padding:4px 10px;border-radius:999px;background:var(--okbg);color:var(--ok);font-weight:600}
+  .btn{display:block;width:100%;padding:18px;border:none;border-radius:16px;font-size:20px;font-weight:700;
+    background:var(--accent);color:#fff;margin-top:12px;font-family:inherit}
+  .btn.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+  .btn.soft{background:var(--accent2);color:var(--accent)}
+  .btn:disabled{opacity:.45}
+  .row{display:flex;gap:10px}
+  .row .btn{margin-top:0}
+  .top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .iconbtn{border:none;background:var(--card);border:2px solid var(--line);border-radius:12px;width:48px;height:48px;font-size:20px;color:var(--ink)}
+  .bar{flex:1;height:10px;background:var(--line);border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+  .stage{flex:1;display:flex;flex-direction:column}
+  .label{font-size:15px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--accent)}
+  .exname{font-size:30px;font-weight:800;line-height:1.15;margin:8px 0 6px}
+  .note{color:var(--soft);font-size:17px}
+  .big{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:20px;margin:18px 0;text-align:center}
+  .big .num{font-size:44px;font-weight:800;line-height:1.1}
+  .big .what{font-size:18px;color:var(--soft);margin-top:4px}
+  .side{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:999px;background:var(--accent2);color:var(--accent);font-weight:700;font-size:16px}
+  .hint{font-size:16px;background:var(--card);border-left:4px solid var(--accent);padding:10px 12px;border-radius:8px;margin-top:4px}
+  .round{font-size:17px;font-weight:600;margin-top:2px}
+  .timer{font-size:84px;font-weight:800;text-align:center;margin:26px 0 6px;font-variant-numeric:tabular-nums}
+  .next{background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:14px 16px;margin-top:14px}
+  .rpe{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .rpe button{padding:14px 0;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:20px;font-weight:700;color:var(--ink)}
+  .rpe button.on{border-color:var(--accent);background:var(--accent);color:#fff}
+  textarea{width:100%;min-height:90px;border-radius:14px;border:2px solid var(--line);padding:12px;font:inherit;font-size:17px;background:var(--card)}
+  ul.rules{padding-left:20px;margin:0}
+  ul.rules li{margin-bottom:10px}
+  .spacer{flex:1}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:16px;opacity:0;transition:opacity .25s;pointer-events:none}
+  .toast.show{opacity:1}
+  .center{text-align:center}
+  .vid{width:100%;max-height:42vh;object-fit:cover;border-radius:18px;background:#000;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== НАСТРОЙКИ ДЛЯ ТРЕНЕРА =====================
+   Ссылки на видео: вставь адрес в кавычки рядом с упражнением.
+   Если ссылка пустая — видео не будет.
+   Своё видео: положи файл в папку videos рядом с index.html и напиши,
+   например, "videos/box_squat.mp4" — оно будет играть прямо на экране
+   упражнения. Ссылка на Яндекс Диск тоже подойдёт — тогда будет кнопка.  */
+const VIDEOS = {
+  ankle_mob:    "",  // Мобилизация голеностопа стоя
+  scap_wall:    "",  // Лопаточное касание у стены
+  box_squat:    "",  // Приседания до опоры
+  counter_push: "",  // Отжимания от столешницы
+  glute_bridge: "",  // Ягодичный мост
+  floor_pull:   "",  // Подтягивания на полу
+  pallof:       "",  // Антиротационное удержание
+  lat_raise:    "",  // Отведение гантелей в стороны
+  eversion:     "",  // Эверсия стопы с резинкой
+  thoracic:     "",  // Мобилизация грудного отдела
+  hip_9090:     "",  // 90/90
+  hinge_stick:  "",  // Наклон с палкой
+  band_press:   "",  // Жим одной рукой с резинкой
+  sl_sit:       "",  // Присед на одной ноге (стул)
+  band_row:     "",  // Тяга одной рукой с эспандером
+  suitcase:     "",  // Чемоданчик
+  side_abd:     "",  // Отведение бедра лёжа на боку
+  pull_apart:   "",  // Разведение резинки
+  calf_raise:   ""   // Подъёмы на носки
+};
+const REST_WARMUP = 30, REST_MAIN = 60;
+
+/* Сохранение в Google-таблицу. Вставь сюда адрес веб-приложения Apps Script
+   (заканчивается на /exec). Пока пусто — всё хранится только в телефоне.
+   SYNC_KEY должен совпадать с KEY в скрипте таблицы.                    */
+const SYNC_URL = "";
+const SYNC_KEY = "mama-2026";
+/* ================================================================ */
+
+const STD = ["2×8","2×10","3×8","3×10"];
+const PROG14 = ["2×8","2×10","2×12","2×14"];
+const HOLD = ["2×10с","2×15с","2×20с","2×25с"];
+const W8 = ["2×8","2×8","2×8","2×8"];
+
+const DAYS = {
+  d1: { title:"День 1", blocks:[
+    { kind:"warmup", label:"Разминка", items:[
+      {id:"ankle_mob", name:"Мобилизация голеностопа стоя", side:"на каждую ногу", plan:W8},
+      {id:"scap_wall", name:"Лопаточное касание у стены", plan:W8},
+    ]},
+    { kind:"super", label:"Сет A", items:[
+      {id:"box_squat", name:"Приседания до опоры", note:"Садимся на стул и встаём", plan:STD},
+      {id:"counter_push", name:"Отжимания от столешницы", plan:STD},
+    ]},
+    { kind:"super", label:"Сет B", items:[
+      {id:"glute_bridge", name:"Ягодичный мост на двух ногах", note:"На полу", plan:STD},
+      {id:"floor_pull", name:"Подтягивания на полу", note:"Лёжа на спине, вести руки с гантелями по полу", w:"гантели 1 кг", plan:STD},
+    ]},
+    { kind:"circuit", label:"Сет C", items:[
+      {id:"pallof", name:"Антиротационное удержание", note:"Эспандер на двери, руки перед собой, корпус не поворачивается", side:"на каждую сторону", plan:HOLD},
+      {id:"lat_raise", name:"Отведение гантелей в стороны", w:"гантели 1 кг", plan:PROG14},
+      {id:"eversion", name:"Эверсия стопы с резинкой", note:"Стопа поворачивается наружу против резинки", side:"на каждую ногу", plan:PROG14},
+    ]},
+  ]},
+  d2: { title:"День 2", blocks:[
+    { kind:"warmup", label:"Разминка", items:[
+      {id:"thoracic", name:"Мобилизация грудного отдела", note:"Лёжа на полу", side:"на каждую сторону", plan:W8},
+      {id:"hip_9090", name:"Мобилизация тазобедренного 90/90", side:"на каждую сторону", plan:W8},
+    ]},
+    { kind:"super", label:"Сет A", items:[
+      {id:"hinge_stick", name:"Наклон на двух ногах с палкой", note:"Учимся наклоняться с ровной спиной", plan:STD},
+      {id:"band_press", name:"Жим одной рукой с резинкой", side:"на каждую руку", plan:STD},
+    ]},
+    { kind:"super", label:"Сет B", items:[
+      {id:"sl_sit", name:"Присед на одной ноге (обучение)", note:"Садимся на стул на две ноги, встаём с опорой на одну. Вторая нога на носке для равновесия", side:"на каждую ногу", plan:STD},
+      {id:"band_row", name:"Тяга одной рукой с эспандером", side:"на каждую руку", plan:STD},
+    ]},
+    { kind:"circuit", label:"Сет C", items:[
+      {id:"suitcase", name:"Прогулка «чемоданчик»", note:"Бутылка в одной руке, корпус ровно, не заваливаемся в сторону", w:"бутылка 3 л", side:"на каждую руку", plan:HOLD},
+      {id:"side_abd", name:"Отведение бедра лёжа на боку", side:"на каждую ногу", plan:PROG14},
+      {id:"pull_apart", name:"Разведение резинки прямым хватом", plan:PROG14},
+      {id:"calf_raise", name:"Подъёмы на носки", note:"Держась за стену, медленно, на двух ногах", plan:["2×10","2×12","2×14","2×16"]},
+    ]},
+  ]},
+};
+const SCHEDULE = [["d1","d2","d1"],["d2","d1","d2"],["d1","d2","d1"],["d2","d1","d2"]];
+
+/* ---------- хранение (может быть недоступно — тогда просто не запоминаем) ---------- */
+const store = {
+  get(k,d){ try{ const v = localStorage.getItem("mt_"+k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem("mt_"+k, JSON.stringify(v)); }catch(e){} }
+};
+
+const TOTAL = SCHEDULE.length*3; // 12 тренировок в блоке
+function sessionAt(n){ const w=Math.floor(n/3); return { week:w, day:SCHEDULE[w][n%3], numInWeek:n%3+1 }; }
+let state = { screen:"home", week:0, day:null, steps:[], i:0, rpe:null, pain:"", session:0 };
+let tick = null, wakeLock = null;
+
+function parsePlan(p){
+  const m = p.match(/(\d+)×(\d+)(с)?/);
+  return { sets:+m[1], val:+m[2], sec:!!m[3] };
+}
+
+function buildSteps(dayKey, week){
+  // Сет: упражнения чередуются, отдых после КАЖДОГО упражнения.
+  // A1 → отдых → A2 → отдых → A1 → отдых → A2 → отдых → сет B ...
+  const steps = [];
+  const blocks = DAYS[dayKey].blocks;
+  blocks.forEach((b, bi)=>{
+    const lastBlock = bi === blocks.length-1;
+    const rest = b.kind==="warmup" ? REST_WARMUP : REST_MAIN;
+    const rounds = parsePlan(b.items[0].plan[week]).sets;
+    for(let r=1;r<=rounds;r++){
+      b.items.forEach((it, ii)=>{
+        const p = parsePlan(it.plan[week]);
+        const veryLast = lastBlock && r===rounds && ii===b.items.length-1;
+        steps.push({t:"ex", block:b, it, p, info:`Подход ${r} из ${rounds}`,
+          hint: veryLast ? "Последнее упражнение!" : `После этого — отдых ${rest} сек`});
+        if(!veryLast) steps.push({t:"rest", sec:rest});
+      });
+    }
+  });
+  return steps;
+}
+
+function blockTitle(b){
+  if(b.kind==="warmup") return "Разминка";
+  return b.label;
+}
+
+/* ---------- звук и вибрация ---------- */
+let actx=null;
+function beep(){
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    [0,0.25,0.5].forEach(t=>{
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.frequency.value=880; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(.25, actx.currentTime+t);
+      g.gain.exponentialRampToValueAtTime(.001, actx.currentTime+t+.2);
+      o.start(actx.currentTime+t); o.stop(actx.currentTime+t+.2);
+    });
+  }catch(e){}
+  try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
+}
+async function keepAwake(on){
+  try{
+    if(on && "wakeLock" in navigator && !wakeLock){ wakeLock = await navigator.wakeLock.request("screen"); }
+    if(!on && wakeLock){ await wakeLock.release(); wakeLock=null; }
+  }catch(e){}
+}
+
+function toast(msg){
+  const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),1800);
+}
+function isFile(u){ return /\.(mp4|mov|m4v|webm)(\?|$)/i.test(u) && !/^https?:/i.test(u); }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function stopTick(){ if(tick){ clearInterval(tick); tick=null; } }
+function fmt(s){ const m=Math.floor(s/60), r=s%60; return m? `${m}:${String(r).padStart(2,"0")}` : String(r); }
+
+/* ---------- экраны ---------- */
+function render(){
+  stopTick();
+  const app = document.getElementById("app");
+  if(state.screen==="home") return renderHome(app);
+  if(state.screen==="rules") return renderRules(app);
+  if(state.screen==="work") return renderWork(app);
+  if(state.screen==="done") return renderDone(app);
+  if(state.screen==="list") return renderList(app);
+}
+
+function isoToday(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function pretty(iso){ try{ const [y,m,d]=iso.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"}); }catch(e){ return iso; } }
+function getDone(){ return store.get("done", []); }          // массив дат по номерам тренировок
+function nextIndex(){ const d=getDone(); for(let n=0;n<TOTAL;n++){ if(!d[n]) return n; } return TOTAL; }
+
+function markDone(n){ const d=getDone(); d[n]=isoToday(); store.set("done", d); queueOp({action:"done", session:n, date:d[n]}); }
+function unmarkDone(n){ const d=getDone(); d[n]=null; store.set("done", d); queueOp({action:"undone", session:n}); }
+
+/* ---------- синхронизация с таблицей ---------- */
+function queueOp(op){
+  if(!SYNC_URL) return;
+  const s = sessionAt(op.session);
+  op = Object.assign({ dayTitle: DAYS[s.day].title, week: s.week, sent: new Date().toISOString() }, op);
+  const q = store.get("queue", []); q.push(op); store.set("queue", q);
+  flush();
+}
+let flushing = false;
+async function flush(){
+  if(!SYNC_URL || flushing) return;
+  flushing = true;
+  try{
+    let q = store.get("queue", []);
+    while(q.length){
+      const r = await fetch(SYNC_URL, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body: JSON.stringify(Object.assign({key:SYNC_KEY}, q[0])) });
+      const j = await r.json();
+      if(!j.ok) break;
+      q = store.get("queue", []); q.shift(); store.set("queue", q);
+    }
+  }catch(e){}
+  flushing = false;
+  if(state.screen==="home") render();
+}
+async function pull(){
+  if(!SYNC_URL) return;
+  try{
+    const r = await fetch(SYNC_URL + "?key=" + encodeURIComponent(SYNC_KEY));
+    const j = await r.json();
+    if(!j.ok) return;
+    const d = [];
+    Object.keys(j.done||{}).forEach(k=>{ d[+k] = j.done[k]; });
+    // то, что ещё не успело отправиться, важнее того, что пришло с сервера
+    store.get("queue", []).forEach(op=>{
+      if(op.action==="done") d[op.session]=op.date;
+      if(op.action==="undone") d[op.session]=null;
+    });
+    store.set("done", d);
+    if(state.screen==="home" || state.screen==="list") render();
+  }catch(e){}
+}
+
+function renderHome(app){
+  keepAwake(false);
+  const n = nextIndex();
+  const done = getDone();
+  const doneCount = done.filter(Boolean).length;
+
+  if(n>=TOTAL){
+    app.innerHTML = `<h1 class="center" style="margin-top:40px">Блок пройден! 🏆</h1>
+      <div class="center muted" style="margin-top:8px">Все ${TOTAL} тренировок сделаны. Скоро пришлю следующую программу.</div>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="all">Все тренировки</button>`;
+    document.getElementById("all").onclick=()=>{ state.screen="list"; render(); };
+    return;
+  }
+  const s = sessionAt(n);
+  const trainedToday = done.includes(isoToday());
+  app.innerHTML = `
+    <div class="muted small">Мои тренировки</div>
+    <h1>${trainedToday ? "Сегодня уже была тренировка 💪" : "Сегодняшняя тренировка"}</h1>
+    ${trainedToday ? `<div class="muted">Отдохни, следующая — после дня отдыха.</div>` : ""}
+    <div class="big" style="text-align:left;margin-top:18px">
+      <div class="label">Тренировка ${n+1} из ${TOTAL} · неделя ${s.week+1}</div>
+      <div class="exname">${DAYS[s.day].title}</div>
+      <div class="muted">~40 минут · разминка и 3 сета</div>
+      <button class="btn" id="go">Начать</button>
+      <button class="btn ghost" id="mark" style="font-size:17px;padding:14px">Уже сделала — отметить</button>
+    </div>
+    <div class="bar" style="flex:none;margin:6px 0 6px"><i style="width:${Math.round(doneCount/TOTAL*100)}%"></i></div>
+    <div class="muted small">Сделано ${doneCount} из ${TOTAL}${SYNC_URL && store.get("queue",[]).length ? " · ⏳ отправлю, когда будет интернет" : ""}</div>
+    <div class="spacer"></div>
+    <button class="btn soft" id="rules">Как заниматься — памятка</button>
+    <button class="btn ghost" id="all" style="font-size:16px;padding:12px;border:none">Все тренировки</button>`;
+  document.getElementById("go").onclick=()=>startSession(n);
+  document.getElementById("mark").onclick=()=>{
+    if(state._markArmed){ state._markArmed=false; markDone(n); toast("Отмечено ✓"); render(); return; }
+    state._markArmed=true; toast("Нажми ещё раз, чтобы отметить"); setTimeout(()=>state._markArmed=false,3000);
+  };
+  document.getElementById("rules").onclick=()=>{ state.screen="rules"; render(); };
+  document.getElementById("all").onclick=()=>{ state.screen="list"; render(); };
+}
+
+function renderList(app){
+  const done=getDone(); const n=nextIndex();
+  let html=`<div class="top"><button class="iconbtn" id="back">◀</button><b>Все тренировки</b></div>
+    <div class="muted small" style="margin-bottom:10px">Нажми на тренировку, чтобы отметить или снять отметку.</div>`;
+  for(let k=0;k<TOTAL;k++){
+    const s=sessionAt(k);
+    if(k%3===0) html+=`<h2 style="margin-top:14px">Неделя ${s.week+1}</h2>`;
+    html+=`<button class="daycard" data-k="${k}" style="padding:12px 16px">
+      ${done[k]?`<span class="badge">✓ ${esc(pretty(done[k]))}</span>`:(k===n?`<span class="badge" style="background:var(--accent2);color:var(--accent)">сегодня</span>`:"")}
+      <span class="muted small">Тренировка ${k+1}</span><br><b style="font-size:19px">${DAYS[s.day].title}</b></button>`;
+  }
+  app.innerHTML=html;
+  document.getElementById("back").onclick=()=>{ state.screen="home"; render(); };
+  app.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
+    const k=+b.dataset.k; const d=getDone();
+    if(d[k]) unmarkDone(k); else markDone(k);
+    renderList(app);
+  });
+}
+
+function renderRules(app){
+  app.innerHTML = `<div class="top"><button class="iconbtn" id="back">◀</button><b>Памятка</b></div>
+  <ul class="rules">
+    <li><b>Нагрузка — на 5–6 из 10.</b> Тяжело, но можно разговаривать, и пару повторений ещё могла бы сделать.</li>
+    <li><b>Сет</b> — упражнения чередуются: первое → отдых → второе → отдых → снова первое. Приложение само подскажет, что дальше, и засечёт отдых.</li>
+    <li><b>«На каждую ногу / руку»</b> — делаешь указанное число сначала одной стороной, потом другой.</li>
+    <li>Мышцы могут гореть и уставать — это нормально. <b>Острая боль в суставе</b>, особенно в голеностопе, — останавливаемся и пишешь мне.</li>
+    <li>Все движения спокойно, без рывков. С пола и из приседа вставай не резко.</li>
+    <li>Вода рядом, пей между сетами.</li>
+    <li>Не тренируйся сразу после ночной смены — лучше перенеси на следующий день.</li>
+    <li>В конце приложение соберёт короткий отчёт — отправь его мне. Видео пары подходов сбоку тоже очень помогут.</li>
+  </ul>
+  <div class="spacer"></div>
+  <button class="btn" id="ok">Понятно</button>`;
+  document.getElementById("back").onclick = document.getElementById("ok").onclick = ()=>{ state.screen="home"; render(); };
+}
+
+function startSession(n){
+  // iPhone разрешает звук только после нажатия — «разблокируем» его здесь
+  try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch(e){}
+  const s=sessionAt(n);
+  state.session=n; state.week=s.week; state.day=s.day;
+  state.steps=buildSteps(s.day, s.week); state.i=0; state.rpe=null; state.pain=""; state.reported=false;
+  state.screen="work"; keepAwake(true); render();
+}
+
+function renderWork(app){
+  const st = state.steps[state.i];
+  const pct = Math.round(state.i/state.steps.length*100);
+  let html = `<div class="top">
+    <button class="iconbtn" id="prev" ${state.i===0?"disabled":""}>◀</button>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <button class="iconbtn" id="exit">✕</button></div><div class="stage">`;
+
+  if(st.t==="ex"){
+    const {it,p,block} = st;
+    const amount = p.sec ? `${p.val} сек` : `${p.val}`;
+    const what = p.sec ? "удерживать" : "повторений";
+    const vid = VIDEOS[it.id];
+    html += `<div class="label">${esc(blockTitle(block))}</div>
+      <div class="round">${esc(st.info)}</div>
+      <div class="exname">${esc(it.name)}</div>
+      ${it.note?`<div class="note">${esc(it.note)}</div>`:""}
+      ${vid && isFile(vid) ? `<video class="vid" src="${esc(vid)}" autoplay muted loop playsinline controls preload="metadata"></video>` : ""}
+      <div class="big"><div class="num">${amount}</div><div class="what">${what}</div>
+        ${it.side?`<div class="side">${esc(it.side)}</div>`:""}
+        ${it.w?`<div class="what" style="margin-top:8px">Вес: <b>${esc(it.w)}</b></div>`:""}
+      </div>
+      ${st.hint?`<div class="hint">${esc(st.hint)}</div>`:""}
+      <div class="spacer"></div>
+      ${p.sec?`<button class="btn soft" id="hold">▶ Засечь ${p.val} сек</button>`:""}
+      ${vid && !isFile(vid)?`<button class="btn ghost" id="vid">▶ Видео</button>`:""}
+      <button class="btn" id="next">Сделала →</button>`;
+  } else {
+    const nxt = state.steps.slice(state.i+1).find(s=>s.t==="ex");
+    html += `<div class="label center">Отдых</div>
+      <div class="timer" id="t">${fmt(st.sec)}</div>
+      <div class="center muted">Подыши, попей воды</div>
+      ${nxt?`<div class="next"><div class="muted small">Дальше</div><b>${esc(nxt.it.name)}</b><div class="small muted">${esc(blockTitle(nxt.block))} · ${esc(nxt.info)}</div></div>`:""}
+      <div class="spacer"></div>
+      <div class="row"><button class="btn soft" id="plus">+15 сек</button><button class="btn" id="next">Дальше →</button></div>`;
+  }
+  html += `</div>`;
+  app.innerHTML = html;
+
+  document.getElementById("exit").onclick=()=>{ if(confirmExit()){ state.screen="home"; render(); } };
+  document.getElementById("prev").onclick=()=>{ if(state.i>0){ state.i--; render(); } };
+  document.getElementById("next").onclick=go;
+
+  if(st.t==="ex"){
+    const vb=document.getElementById("vid");
+    if(vb) vb.onclick=()=>window.open(VIDEOS[st.it.id],"_blank");
+    const hb=document.getElementById("hold");
+    if(hb) hb.onclick=()=>{
+      stopTick(); let left=st.p.val; hb.textContent=`⏱ ${left}`;
+      tick=setInterval(()=>{ left--; hb.textContent= left>0?`⏱ ${left}`:"✓ Время!"; if(left<=0){ stopTick(); beep(); } },1000);
+    };
+  } else {
+    let left = st.sec; const t=document.getElementById("t");
+    tick=setInterval(()=>{ left--; t.textContent=fmt(Math.max(left,0)); if(left<=0){ stopTick(); beep(); go(); } },1000);
+    document.getElementById("plus").onclick=()=>{ left+=15; t.textContent=fmt(left); };
+  }
+}
+
+function confirmExit(){
+  // без системного окна: второе нажатие в течение 3 секунд выходит
+  if(state._exitArmed){ state._exitArmed=false; return true; }
+  state._exitArmed=true; toast("Нажми ✕ ещё раз, чтобы выйти");
+  setTimeout(()=>state._exitArmed=false,3000); return false;
+}
+
+function go(){
+  if(state.i < state.steps.length-1){ state.i++; render(); }
+  else { state.screen="done"; render(); }
+}
+
+function today(){ const d=new Date(); return d.toLocaleDateString("ru-RU",{day:"numeric",month:"short"}); }
+
+function reportText(){
+  return `Тренировка: ${DAYS[state.day].title}, неделя ${state.week+1} (${today()})\n`+
+         `Тяжесть: ${state.rpe?state.rpe+"/10":"—"}\n`+
+         `Болело: ${state.pain.trim()||"ничего"}`;
+}
+
+function renderDone(app){
+  keepAwake(false);
+  if(!getDone()[state.session]) markDone(state.session);
+  app.innerHTML = `<h1 class="center" style="margin-top:24px">Готово! 🎉</h1>
+    <div class="center muted">Тренировка отмечена ✓ Осталось два вопроса для отчёта.</div>
+    <h2>Насколько было тяжело?</h2>
+    <div class="muted small" style="margin-bottom:8px">1 — совсем легко, 10 — на пределе</div>
+    <div class="rpe">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-rpe="${n}" class="${state.rpe===n?"on":""}">${n}</button>`).join("")}</div>
+    <h2>Что-нибудь болело?</h2>
+    <textarea id="pain" placeholder="Например: голеностоп немного ныл на подъёмах на носки">${esc(state.pain)}</textarea>
+    <div class="spacer"></div>
+    <button class="btn" id="send">Отправить отчёт</button>
+    <button class="btn ghost" id="home">Готово</button>`;
+  app.querySelectorAll("[data-rpe]").forEach(b=>b.onclick=()=>{ state.rpe=+b.dataset.rpe; state.pain=document.getElementById("pain").value; renderDone(app); });
+  document.getElementById("pain").oninput=e=>state.pain=e.target.value;
+  const sendReport=()=>{ if(!state.reported){ state.reported=true; queueOp({action:"report", session:state.session, rpe:state.rpe||"", pain:(state.pain||"").trim()}); } };
+  document.getElementById("send").onclick=async()=>{
+    sendReport();
+    const text=reportText();
+    if(navigator.share){ try{ await navigator.share({text}); return; }catch(e){ if(e && e.name==="AbortError") return; } }
+    try{ await navigator.clipboard.writeText(text); toast("Отчёт скопирован — вставь в чат"); return; }catch(e){}
+    window.open("https://t.me/share/url?url=%20&text="+encodeURIComponent(text),"_blank");
+  };
+  document.getElementById("home").onclick=()=>{ sendReport(); state.screen="home"; render(); };
+}
+
+render();
+flush().then(pull);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ flush().then(pull); } });
+</script>
+</body>
+</html>

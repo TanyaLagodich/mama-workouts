@@ -262,7 +262,7 @@ function queueOp(op){
   flush().then(pull);
 }
 let flushing = false;
-const APP_VERSION = "v7";
+const APP_VERSION = "v8";
 function syncNote(msg){ store.set("sync", {msg, at:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}); }
 // Запись идёт GET-запросом: ?key=…&op={…}. Скрипт записывает действие (без дублей по id)
 // и сразу возвращает актуальные отметки.
@@ -387,7 +387,7 @@ function renderRules(app){
     <li>Все движения спокойно, без рывков. С пола и из приседа вставай не резко.</li>
     <li>Вода рядом, пей между сетами.</li>
     <li>Не тренируйся сразу после ночной смены — лучше перенеси на следующий день.</li>
-    <li>В конце приложение соберёт короткий отчёт — отправь его мне. Видео пары подходов сбоку тоже очень помогут.</li>
+    <li>В конце ответь на два вопроса и нажми «Готово» — я всё увижу. Видео пары подходов сбоку присылай в чат, они очень помогут.</li>
   </ul>
   <div class="spacer"></div>
   <button class="btn" id="ok">Понятно</button>`;
@@ -485,25 +485,17 @@ function renderDone(app){
   keepAwake(false);
   if(!getDone()[state.session]) markDone(state.session);
   app.innerHTML = `<h1 class="center" style="margin-top:24px">Готово! 🎉</h1>
-    <div class="center muted">Тренировка отмечена ✓ Осталось два вопроса для отчёта.</div>
+    <div class="center muted">Тренировка отмечена ✓ Ответь на два вопроса и нажми «Готово».</div>
     <h2>Насколько было тяжело?</h2>
     <div class="muted small" style="margin-bottom:8px">1 — совсем легко, 10 — на пределе</div>
     <div class="rpe">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-rpe="${n}" class="${state.rpe===n?"on":""}">${n}</button>`).join("")}</div>
     <h2>Что-нибудь болело?</h2>
     <textarea id="pain" placeholder="Например: голеностоп немного ныл на подъёмах на носки">${esc(state.pain)}</textarea>
     <div class="spacer"></div>
-    <button class="btn" id="send">Отправить отчёт</button>
-    <button class="btn ghost" id="home">Готово</button>`;
+    <button class="btn" id="home">Готово</button>`;
   app.querySelectorAll("[data-rpe]").forEach(b=>b.onclick=()=>{ state.rpe=+b.dataset.rpe; state.pain=document.getElementById("pain").value; renderDone(app); });
   document.getElementById("pain").oninput=e=>state.pain=e.target.value;
   const sendReport=()=>{ if(!state.reported){ state.reported=true; queueOp({action:"report", session:state.session, rpe:state.rpe||"", pain:(state.pain||"").trim()}); } };
-  document.getElementById("send").onclick=async()=>{
-    sendReport();
-    const text=reportText();
-    if(navigator.share){ try{ await navigator.share({text}); return; }catch(e){ if(e && e.name==="AbortError") return; } }
-    try{ await navigator.clipboard.writeText(text); toast("Отчёт скопирован — вставь в чат"); return; }catch(e){}
-    window.open("https://t.me/share/url?url=%20&text="+encodeURIComponent(text),"_blank");
-  };
   document.getElementById("home").onclick=()=>{ sendReport(); state.screen="home"; render(); };
 }
 

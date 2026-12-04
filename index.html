@@ -262,43 +262,46 @@ function queueOp(op){
   flush().then(pull);
 }
 let flushing = false;
-const APP_VERSION = "v5";
+const APP_VERSION = "v6";
 function syncNote(msg){ store.set("sync", {msg, at:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}); }
-// Google отвечает через переадресацию, и прочитать ответ на POST браузер не даёт.
-// Поэтому отправляем «вслепую» (no-cors), а что дошло — проверяем через pull() по id.
-// Повторная отправка безопасна: таблица пропускает записи с уже известным id.
+// Запись идёт GET-запросом: ?key=…&op={…}. Скрипт записывает действие (без дублей по id)
+// и сразу возвращает актуальные отметки.
+function applyServer(j){
+  const got = new Set(j.ids || []);
+  store.set("queue", store.get("queue", []).filter(op => op.id && !got.has(op.id)));
+  const d = [];
+  Object.keys(j.done||{}).forEach(k=>{ d[+k] = j.done[k]; });
+  store.get("queue", []).forEach(op=>{
+    if(op.action==="done") d[op.session]=op.date;
+    if(op.action==="undone") d[op.session]=null;
+  });
+  store.set("done", d);
+  syncNote(store.get("queue",[]).length ? "⏳ ещё отправляю" : "✓ сохранено в таблице");
+}
 async function flush(){
   if(!SYNC_URL || flushing) return;
   flushing = true;
-  const q = store.get("queue", []).filter(op => op.id);   // старые записи без id выбрасываем
-  store.set("queue", q);
-  for(const op of q){
-    try{
-      await fetch(SYNC_URL, { method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"},
-        body: JSON.stringify(Object.assign({key:SYNC_KEY}, op)) });
-    }catch(e){ syncNote("нет связи, отправлю позже"); break; }
-  }
+  store.set("queue", store.get("queue", []).filter(op => op.id));
+  try{
+    for(const op of store.get("queue", [])){
+      const url = SYNC_URL + "?key=" + encodeURIComponent(SYNC_KEY) + "&op=" + encodeURIComponent(JSON.stringify(op)) + "&t=" + Date.now();
+      const r = await fetch(url);
+      const j = await r.json();
+      if(!j.ok){ syncNote("таблица не приняла: " + (j.error||"ok:false")); break; }
+      applyServer(j);
+    }
+  }catch(e){ syncNote("нет связи, отправлю позже"); }
   flushing = false;
 }
 async function pull(){
   if(!SYNC_URL) return;
   try{
-    const r = await fetch(SYNC_URL + "?key=" + encodeURIComponent(SYNC_KEY));
+    const r = await fetch(SYNC_URL + "?key=" + encodeURIComponent(SYNC_KEY) + "&t=" + Date.now());
     const j = await r.json();
     if(!j.ok){ syncNote("загрузка: ok:false"); return; }
-    const got = new Set(j.ids || []);
-    store.set("queue", store.get("queue", []).filter(op => op.id && !got.has(op.id)));
-    syncNote(store.get("queue",[]).length ? "⏳ ещё отправляю" : "✓ сохранено в таблице");
-    const d = [];
-    Object.keys(j.done||{}).forEach(k=>{ d[+k] = j.done[k]; });
-    // то, что ещё не успело отправиться, важнее того, что пришло с сервера
-    store.get("queue", []).forEach(op=>{
-      if(op.action==="done") d[op.session]=op.date;
-      if(op.action==="undone") d[op.session]=null;
-    });
-    store.set("done", d);
-    if(state.screen==="home" || state.screen==="list") render();
-  }catch(e){ syncNote("загрузка: " + (e && e.message || e)); if(state.screen==="home") render(); }
+    applyServer(j);
+  }catch(e){ syncNote("загрузка: " + (e && e.message || e)); }
+  if(state.screen==="home" || state.screen==="list") render();
 }
 
 function renderHome(app){

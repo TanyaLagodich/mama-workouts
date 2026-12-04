@@ -256,30 +256,29 @@ function unmarkDone(n){ const d=getDone(); d[n]=null; store.set("done", d); queu
 function queueOp(op){
   if(!SYNC_URL) return;
   const s = sessionAt(op.session);
-  op = Object.assign({ dayTitle: DAYS[s.day].title, week: s.week, sent: new Date().toISOString() }, op);
+  op = Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,8),
+    dayTitle: DAYS[s.day].title, week: s.week, sent: new Date().toISOString() }, op);
   const q = store.get("queue", []); q.push(op); store.set("queue", q);
-  flush();
+  flush().then(pull);
 }
 let flushing = false;
-const APP_VERSION = "v4";
+const APP_VERSION = "v5";
 function syncNote(msg){ store.set("sync", {msg, at:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}); }
+// Google отвечает через переадресацию, и прочитать ответ на POST браузер не даёт.
+// Поэтому отправляем «вслепую» (no-cors), а что дошло — проверяем через pull() по id.
+// Повторная отправка безопасна: таблица пропускает записи с уже известным id.
 async function flush(){
   if(!SYNC_URL || flushing) return;
   flushing = true;
-  try{
-    let q = store.get("queue", []);
-    while(q.length){
-      const r = await fetch(SYNC_URL, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
-        body: JSON.stringify(Object.assign({key:SYNC_KEY}, q[0])) });
-      const txt = await r.text();
-      let j; try{ j = JSON.parse(txt); }catch(e){ syncNote("отправка: не JSON — " + txt.slice(0,80)); break; }
-      if(!j.ok){ syncNote("отправка: сервер ответил ok:false"); break; }
-      q = store.get("queue", []); q.shift(); store.set("queue", q);
-      syncNote("✓ отправлено");
-    }
-  }catch(e){ syncNote("отправка: " + (e && e.message || e)); }
+  const q = store.get("queue", []).filter(op => op.id);   // старые записи без id выбрасываем
+  store.set("queue", q);
+  for(const op of q){
+    try{
+      await fetch(SYNC_URL, { method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body: JSON.stringify(Object.assign({key:SYNC_KEY}, op)) });
+    }catch(e){ syncNote("нет связи, отправлю позже"); break; }
+  }
   flushing = false;
-  if(state.screen==="home") render();
 }
 async function pull(){
   if(!SYNC_URL) return;
@@ -287,7 +286,9 @@ async function pull(){
     const r = await fetch(SYNC_URL + "?key=" + encodeURIComponent(SYNC_KEY));
     const j = await r.json();
     if(!j.ok){ syncNote("загрузка: ok:false"); return; }
-    if(!store.get("queue",[]).length) syncNote("✓ синхронизировано");
+    const got = new Set(j.ids || []);
+    store.set("queue", store.get("queue", []).filter(op => op.id && !got.has(op.id)));
+    syncNote(store.get("queue",[]).length ? "⏳ ещё отправляю" : "✓ сохранено в таблице");
     const d = [];
     Object.keys(j.done||{}).forEach(k=>{ d[+k] = j.done[k]; });
     // то, что ещё не успело отправиться, важнее того, что пришло с сервера

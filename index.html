@@ -261,6 +261,8 @@ function queueOp(op){
   flush();
 }
 let flushing = false;
+const APP_VERSION = "v4";
+function syncNote(msg){ store.set("sync", {msg, at:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}); }
 async function flush(){
   if(!SYNC_URL || flushing) return;
   flushing = true;
@@ -269,11 +271,13 @@ async function flush(){
     while(q.length){
       const r = await fetch(SYNC_URL, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
         body: JSON.stringify(Object.assign({key:SYNC_KEY}, q[0])) });
-      const j = await r.json();
-      if(!j.ok) break;
+      const txt = await r.text();
+      let j; try{ j = JSON.parse(txt); }catch(e){ syncNote("отправка: не JSON — " + txt.slice(0,80)); break; }
+      if(!j.ok){ syncNote("отправка: сервер ответил ok:false"); break; }
       q = store.get("queue", []); q.shift(); store.set("queue", q);
+      syncNote("✓ отправлено");
     }
-  }catch(e){}
+  }catch(e){ syncNote("отправка: " + (e && e.message || e)); }
   flushing = false;
   if(state.screen==="home") render();
 }
@@ -282,7 +286,8 @@ async function pull(){
   try{
     const r = await fetch(SYNC_URL + "?key=" + encodeURIComponent(SYNC_KEY));
     const j = await r.json();
-    if(!j.ok) return;
+    if(!j.ok){ syncNote("загрузка: ok:false"); return; }
+    if(!store.get("queue",[]).length) syncNote("✓ синхронизировано");
     const d = [];
     Object.keys(j.done||{}).forEach(k=>{ d[+k] = j.done[k]; });
     // то, что ещё не успело отправиться, важнее того, что пришло с сервера
@@ -292,7 +297,7 @@ async function pull(){
     });
     store.set("done", d);
     if(state.screen==="home" || state.screen==="list") render();
-  }catch(e){}
+  }catch(e){ syncNote("загрузка: " + (e && e.message || e)); if(state.screen==="home") render(); }
 }
 
 function renderHome(app){
@@ -326,7 +331,8 @@ function renderHome(app){
     <div class="muted small">Сделано ${doneCount} из ${TOTAL}${SYNC_URL && store.get("queue",[]).length ? " · ⏳ отправлю, когда будет интернет" : ""}</div>
     <div class="spacer"></div>
     <button class="btn soft" id="rules">Как заниматься — памятка</button>
-    <button class="btn ghost" id="all" style="font-size:16px;padding:12px;border:none">Все тренировки</button>`;
+    <button class="btn ghost" id="all" style="font-size:16px;padding:12px;border:none">Все тренировки</button>
+    <div class="center muted" style="font-size:12px;margin-top:6px">${APP_VERSION}${SYNC_URL ? " · таблица: " + esc((store.get("sync",{}).msg||"…")) + " " + esc(store.get("sync",{}).at||"") : " · без таблицы"}</div>`;
   document.getElementById("go").onclick=()=>startSession(n);
   document.getElementById("mark").onclick=()=>{
     if(state._markArmed){ state._markArmed=false; markDone(n); toast("Отмечено ✓"); render(); return; }

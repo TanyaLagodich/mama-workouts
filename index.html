@@ -75,34 +75,10 @@
 <div class="toast" id="toast"></div>
 
 <script>
-/* ===================== НАСТРОЙКИ ДЛЯ ТРЕНЕРА =====================
-   Ссылки на видео: вставь адрес в кавычки рядом с упражнением.
-   Если ссылка пустая — видео не будет.
-   Своё видео: положи файл в папку videos рядом с index.html и напиши,
-   например, "videos/box_squat.mp4" — оно будет играть прямо на экране
-   упражнения. Ссылка на Яндекс Диск тоже подойдёт — тогда будет кнопка.  */
-const VIDEOS = {
-  ankle_mob:    "",  // Мобилизация голеностопа стоя
-  scap_wall:    "",  // Лопаточное касание у стены
-  box_squat:    "",  // Приседания до опоры
-  counter_push: "",  // Отжимания от столешницы
-  glute_bridge: "",  // Ягодичный мост
-  floor_pull:   "",  // Подтягивания на полу
-  pallof:       "",  // Антиротационное удержание
-  lat_raise:    "",  // Отведение гантелей в стороны
-  eversion:     "",  // Эверсия стопы с резинкой
-  thoracic:     "",  // Мобилизация грудного отдела
-  hip_9090:     "",  // 90/90
-  hinge_stick:  "",  // Наклон с палкой
-  band_press:   "",  // Жим одной рукой с резинкой
-  sl_sit:       "",  // Присед на одной ноге (стул)
-  band_row:     "",  // Тяга одной рукой с эспандером
-  suitcase:     "",  // Чемоданчик
-  side_abd:     "",  // Отведение бедра лёжа на боку
-  pull_apart:   "",  // Разведение резинки
-  calf_raise:   ""   // Подъёмы на носки
-};
-const REST_WARMUP = 30, REST_MAIN = 60;
+/* Программа и упражнения лежат рядом в двух файлах:
+   program.json   — дни, сеты, подходы/повторы по неделям, отдых, расписание
+   exercises.json — справочник упражнений: название, подсказка, «на каждую ногу», видео
+   Менять программу — только в них, этот файл трогать не нужно.            */
 
 /* Сохранение в Google-таблицу. Вставь сюда адрес веб-приложения Apps Script
    (заканчивается на /exec). Пока пусто — всё хранится только в телефоне.
@@ -111,53 +87,7 @@ const SYNC_URL = "https://script.google.com/macros/s/AKfycbzX2VFKpFQNgISoRmFxBmK
 const SYNC_KEY = "mama-2026";
 /* ================================================================ */
 
-const STD = ["2×8","2×10","3×8","3×10"];
-const PROG14 = ["2×8","2×10","2×12","2×14"];
-const HOLD = ["2×10с","2×15с","2×20с","2×25с"];
-const W8 = ["2×8","2×8","2×8","2×8"];
-
-const DAYS = {
-  d1: { title:"День 1", blocks:[
-    { kind:"warmup", label:"Разминка", items:[
-      {id:"ankle_mob", name:"Мобилизация голеностопа стоя", side:"на каждую ногу", plan:W8},
-      {id:"scap_wall", name:"Лопаточное касание у стены", plan:W8},
-    ]},
-    { kind:"super", label:"Сет A", items:[
-      {id:"box_squat", name:"Приседания до опоры", note:"Садимся на стул и встаём", plan:STD},
-      {id:"counter_push", name:"Отжимания от столешницы", plan:STD},
-    ]},
-    { kind:"super", label:"Сет B", items:[
-      {id:"glute_bridge", name:"Ягодичный мост на двух ногах", note:"На полу", plan:STD},
-      {id:"floor_pull", name:"Подтягивания на полу", note:"Лёжа на спине, вести руки с гантелями по полу", w:"гантели 1 кг", plan:STD},
-    ]},
-    { kind:"circuit", label:"Сет C", items:[
-      {id:"pallof", name:"Антиротационное удержание", note:"Эспандер на двери, руки перед собой, корпус не поворачивается", side:"на каждую сторону", plan:HOLD},
-      {id:"lat_raise", name:"Отведение гантелей в стороны", w:"гантели 1 кг", plan:PROG14},
-      {id:"eversion", name:"Эверсия стопы с резинкой", note:"Стопа поворачивается наружу против резинки", side:"на каждую ногу", plan:PROG14},
-    ]},
-  ]},
-  d2: { title:"День 2", blocks:[
-    { kind:"warmup", label:"Разминка", items:[
-      {id:"thoracic", name:"Мобилизация грудного отдела", note:"Лёжа на полу", side:"на каждую сторону", plan:W8},
-      {id:"hip_9090", name:"Мобилизация тазобедренного 90/90", note:"Сидя на полу, с опорой на руки сзади", side:"на каждую сторону", plan:W8},
-    ]},
-    { kind:"super", label:"Сет A", items:[
-      {id:"hinge_stick", name:"Наклон на двух ногах с палкой", note:"Учимся наклоняться с ровной спиной", plan:STD},
-      {id:"band_press", name:"Жим одной рукой с резинкой", side:"на каждую руку", plan:STD},
-    ]},
-    { kind:"super", label:"Сет B", items:[
-      {id:"sl_sit", name:"Присед на одной ноге (обучение)", note:"Садимся на стул на две ноги, встаём с опорой на одну. Вторая нога на носке для равновесия", side:"на каждую ногу", plan:STD},
-      {id:"band_row", name:"Тяга одной рукой с эспандером", side:"на каждую руку", plan:STD},
-    ]},
-    { kind:"circuit", label:"Сет C", items:[
-      {id:"suitcase", name:"Прогулка «чемоданчик»", note:"Бутылка в одной руке, корпус ровно, не заваливаемся в сторону", w:"бутылка 3 л", side:"на каждую руку", plan:HOLD},
-      {id:"side_abd", name:"Отведение бедра лёжа на боку", side:"на каждую ногу", plan:PROG14},
-      {id:"pull_apart", name:"Разведение резинки прямым хватом", plan:PROG14},
-      {id:"calf_raise", name:"Подъёмы на носки", note:"Держась за стену, медленно, на двух ногах", plan:["2×10","2×12","2×14","2×16"]},
-    ]},
-  ]},
-};
-const SCHEDULE = [["d1","d2"],["d1","d2"],["d1","d2"],["d1","d2"]]; // 2 тренировки в неделю
+let DAYS = {}, SCHEDULE = [], VIDEOS = {}, PROGRAM = null;
 
 /* ---------- хранение (может быть недоступно — тогда просто не запоминаем) ---------- */
 const store = {
@@ -165,8 +95,46 @@ const store = {
   set(k,v){ try{ localStorage.setItem("mt_"+k, JSON.stringify(v)); }catch(e){} }
 };
 
-const PER_WEEK = SCHEDULE[0].length;
-const TOTAL = SCHEDULE.length*PER_WEEK; // 8 тренировок в блоке
+let PER_WEEK = 0, TOTAL = 0;
+
+/* ---------- загрузка программы ---------- */
+function applyProgram(program, exercises){
+  PROGRAM = program;
+  VIDEOS = {};
+  Object.keys(exercises).forEach(id=>{ if(exercises[id].videos) VIDEOS[id] = exercises[id].videos; });
+  DAYS = {};
+  Object.keys(program.days).forEach(dk=>{
+    const d = program.days[dk];
+    DAYS[dk] = { title: d.title, blocks: d.blocks.map(b=>({
+      kind: b.kind, label: b.label, rest: b.rest,
+      items: b.items.map(it=>{
+        const e = exercises[it.ex] || { name: "⚠ нет упражнения «" + it.ex + "» в exercises.json" };
+        return { id: it.ex, name: e.name, note: it.note || e.note, side: e.side, w: it.weight || e.weight, plan: it.plan };
+      })
+    }))};
+  });
+  SCHEDULE = Array.from({length: program.weeks}, ()=> program.schedule.slice());
+  PER_WEEK = program.schedule.length;
+  TOTAL = program.weeks * PER_WEEK;
+}
+async function loadProgram(){
+  try{
+    const [p, e] = await Promise.all([
+      fetch("program.json", {cache:"no-cache"}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch("exercises.json", {cache:"no-cache"}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+    ]);
+    store.set("programCache", {p, e});
+    applyProgram(p, e);
+    return true;
+  }catch(err){
+    const c = store.get("programCache", null);       // без интернета — последняя загруженная версия
+    if(c){ applyProgram(c.p, c.e); return true; }
+    document.getElementById("app").innerHTML = `<h1>Не получилось загрузить программу</h1>
+      <div class="muted">Проверь интернет и открой приложение ещё раз.</div>
+      <div class="muted small" style="margin-top:12px">${esc(String(err && err.message || err))}</div>`;
+    return false;
+  }
+}
 function sessionAt(n){ const w=Math.floor(n/PER_WEEK); return { week:w, day:SCHEDULE[w][n%PER_WEEK], numInWeek:n%PER_WEEK+1 }; }
 let state = { screen:"home", week:0, day:null, steps:[], i:0, rpe:null, pain:"", session:0 };
 let tick = null, wakeLock = null;
@@ -183,7 +151,7 @@ function buildSteps(dayKey, week){
   const blocks = DAYS[dayKey].blocks;
   blocks.forEach((b, bi)=>{
     const lastBlock = bi === blocks.length-1;
-    const rest = b.kind==="warmup" ? REST_WARMUP : REST_MAIN;
+    const rest = b.rest != null ? b.rest : (b.kind==="warmup" ? 30 : 60);
     const rounds = parsePlan(b.items[0].plan[week]).sets;
     for(let r=1;r<=rounds;r++){
       b.items.forEach((it, ii)=>{
@@ -277,7 +245,7 @@ if(store.get("resetGen", 0) < RESET_GEN){
   ["done","queue","sync"].forEach(k=>{ try{ localStorage.removeItem("mt_"+k); }catch(e){} });
   store.set("resetGen", RESET_GEN);
 }
-const APP_VERSION = "v12";
+const APP_VERSION = "v13";
 function syncNote(msg){ store.set("sync", {msg, at:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}); }
 // Запись идёт GET-запросом: ?key=…&op={…}. Скрипт записывает действие (без дублей по id)
 // и сразу возвращает актуальные отметки.
@@ -327,7 +295,7 @@ async function pull(){
     if(!j.ok){ syncNote("загрузка: " + (j.error||"ok:false")); return; }
     applyServer(j);
   }catch(e){ syncNote("загрузка: " + (e && e.message || e)); }
-  if(state.screen==="home" || state.screen==="list") render();
+  if(PROGRAM && (state.screen==="home" || state.screen==="list")) render();
 }
 
 function renderHome(app){
@@ -521,9 +489,8 @@ function renderDone(app){
   document.getElementById("home").onclick=()=>{ sendReport(); state.screen="home"; render(); };
 }
 
-render();
-flush().then(pull);
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ flush().then(pull); } });
+loadProgram().then(ok=>{ if(!ok) return; render(); flush().then(pull); });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && PROGRAM){ flush().then(pull); } });
 </script>
 </body>
 </html>

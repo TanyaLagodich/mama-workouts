@@ -4,13 +4,29 @@
     "side": "на каждую ногу",
     "videos": [
       {
-        "src": "videos/ankle_mob.mp4"
+        "src": "videos/ankle_mob_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/ankle_mob.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
       }
     ]
   },
   "scap_wall": {
     "name": "Лопаточное касание у стены",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/scap_wall_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/scap_wall.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "box_squat": {
     "name": "Приседания до опоры",

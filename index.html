@@ -245,7 +245,7 @@ if(store.get("resetGen", 0) < RESET_GEN){
   ["done","queue","sync"].forEach(k=>{ try{ localStorage.removeItem("mt_"+k); }catch(e){} });
   store.set("resetGen", RESET_GEN);
 }
-const APP_VERSION = "v14";
+const APP_VERSION = "v15";
 function syncNote(msg){ store.set("sync", {msg, at:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}); }
 // Запись идёт GET-запросом: ?key=…&op={…}. Скрипт записывает действие (без дублей по id)
 // и сразу возвращает актуальные отметки.
@@ -436,7 +436,8 @@ function renderWork(app){
     const files = vids.filter(v=>isFile(v.src)), links = vids.filter(v=>!isFile(v.src));
     app.querySelectorAll("[data-vl]").forEach(b=>b.onclick=()=>window.open(links[+b.dataset.vl].src,"_blank"));
     app.querySelectorAll("[data-vf]").forEach(b=>b.onclick=()=>{
-      const v=document.getElementById("vplayer"); v.src=files[+b.dataset.vf].src; v.play().catch(()=>{});
+      const f=files[+b.dataset.vf], v=document.getElementById("vplayer");
+      v.src=f.src; v.muted=!f.sound; v.loop=!f.sound; v.currentTime=0; v.play().catch(()=>{});
       app.querySelectorAll("[data-vf]").forEach(x=>x.classList.toggle("on", x===b));
     });
     const hb=document.getElementById("hold");

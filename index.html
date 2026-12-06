@@ -229,6 +229,13 @@ function toast(msg){
   const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show");
   setTimeout(()=>t.classList.remove("show"),1800);
 }
+// VIDEOS[id] может быть строкой, массивом строк или массивом {src, label}
+function videoList(id){
+  let v = VIDEOS[id];
+  if(!v) return [];
+  if(!Array.isArray(v)) v = [v];
+  return v.map(x => typeof x === "string" ? {src:x} : x).filter(x => x && x.src);
+}
 function isFile(u){ return /\.(mp4|mov|m4v|webm)(\?|$)/i.test(u) && !/^https?:/i.test(u); }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function stopTick(){ if(tick){ clearInterval(tick); tick=null; } }
@@ -270,7 +277,7 @@ if(store.get("resetGen", 0) < RESET_GEN){
   ["done","queue","sync"].forEach(k=>{ try{ localStorage.removeItem("mt_"+k); }catch(e){} });
   store.set("resetGen", RESET_GEN);
 }
-const APP_VERSION = "v11";
+const APP_VERSION = "v12";
 function syncNote(msg){ store.set("sync", {msg, at:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}); }
 // Запись идёт GET-запросом: ?key=…&op={…}. Скрипт записывает действие (без дублей по id)
 // и сразу возвращает актуальные отметки.
@@ -423,12 +430,14 @@ function renderWork(app){
     const {it,p,block} = st;
     const amount = p.sec ? `${p.val} сек` : `${p.val}`;
     const what = p.sec ? "удерживать" : "повторений";
-    const vid = VIDEOS[it.id];
+    const vids = videoList(it.id);
+    const files = vids.filter(v=>isFile(v.src)), links = vids.filter(v=>!isFile(v.src));
     html += `<div class="label">${esc(blockTitle(block))}</div>
       <div class="round">${esc(st.info)}</div>
       <div class="exname">${esc(it.name)}</div>
       ${it.note?`<div class="note">${esc(it.note)}</div>`:""}
-      ${vid && isFile(vid) ? `<video class="vid" src="${esc(vid)}" autoplay muted loop playsinline controls preload="metadata"></video>` : ""}
+      ${files.length ? `<video class="vid" id="vplayer" src="${esc(files[0].src)}" autoplay muted loop playsinline controls preload="metadata"></video>
+        ${files.length>1 ? `<div class="chips" style="margin-top:8px">${files.map((f,k)=>`<button class="chip ${k===0?"on":""}" data-vf="${k}" style="padding:8px 0;font-size:15px">${esc(f.label||("Видео "+(k+1)))}</button>`).join("")}</div>` : ""}` : ""}
       <div class="big"><div class="num">${amount}</div><div class="what">${what}</div>
         ${it.side?`<div class="side">${esc(it.side)}</div>`:""}
         ${it.w?`<div class="what" style="margin-top:8px">Вес: <b>${esc(it.w)}</b></div>`:""}
@@ -436,7 +445,7 @@ function renderWork(app){
       ${st.hint?`<div class="hint">${esc(st.hint)}</div>`:""}
       <div class="spacer"></div>
       ${p.sec?`<button class="btn soft" id="hold">▶ Засечь ${p.val} сек</button>`:""}
-      ${vid && !isFile(vid)?`<button class="btn ghost" id="vid">▶ Видео</button>`:""}
+      ${links.map((l,k)=>`<button class="btn ghost" data-vl="${k}">▶ ${esc(l.label || (links.length>1 ? "Видео "+(k+1) : "Видео"))}</button>`).join("")}
       <button class="btn" id="next">Сделала →</button>`;
   } else {
     const nxt = state.steps.slice(state.i+1).find(s=>s.t==="ex");
@@ -455,8 +464,13 @@ function renderWork(app){
   document.getElementById("next").onclick=go;
 
   if(st.t==="ex"){
-    const vb=document.getElementById("vid");
-    if(vb) vb.onclick=()=>window.open(VIDEOS[st.it.id],"_blank");
+    const vids = videoList(st.it.id);
+    const files = vids.filter(v=>isFile(v.src)), links = vids.filter(v=>!isFile(v.src));
+    app.querySelectorAll("[data-vl]").forEach(b=>b.onclick=()=>window.open(links[+b.dataset.vl].src,"_blank"));
+    app.querySelectorAll("[data-vf]").forEach(b=>b.onclick=()=>{
+      const v=document.getElementById("vplayer"); v.src=files[+b.dataset.vf].src; v.play().catch(()=>{});
+      app.querySelectorAll("[data-vf]").forEach(x=>x.classList.toggle("on", x===b));
+    });
     const hb=document.getElementById("hold");
     if(hb) hb.onclick=()=>{
       stopTick(); let left=st.p.val; hb.textContent=`⏱ ${left}`;

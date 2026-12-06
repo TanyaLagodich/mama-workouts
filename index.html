@@ -157,7 +157,7 @@ const DAYS = {
     ]},
   ]},
 };
-const SCHEDULE = [["d1","d2","d1"],["d2","d1","d2"],["d1","d2","d1"],["d2","d1","d2"]];
+const SCHEDULE = [["d1","d2"],["d1","d2"],["d1","d2"],["d1","d2"]]; // 2 тренировки в неделю
 
 /* ---------- хранение (может быть недоступно — тогда просто не запоминаем) ---------- */
 const store = {
@@ -165,8 +165,9 @@ const store = {
   set(k,v){ try{ localStorage.setItem("mt_"+k, JSON.stringify(v)); }catch(e){} }
 };
 
-const TOTAL = SCHEDULE.length*3; // 12 тренировок в блоке
-function sessionAt(n){ const w=Math.floor(n/3); return { week:w, day:SCHEDULE[w][n%3], numInWeek:n%3+1 }; }
+const PER_WEEK = SCHEDULE[0].length;
+const TOTAL = SCHEDULE.length*PER_WEEK; // 8 тренировок в блоке
+function sessionAt(n){ const w=Math.floor(n/PER_WEEK); return { week:w, day:SCHEDULE[w][n%PER_WEEK], numInWeek:n%PER_WEEK+1 }; }
 let state = { screen:"home", week:0, day:null, steps:[], i:0, rpe:null, pain:"", session:0 };
 let tick = null, wakeLock = null;
 
@@ -269,7 +270,7 @@ if(store.get("resetGen", 0) < RESET_GEN){
   ["done","queue","sync"].forEach(k=>{ try{ localStorage.removeItem("mt_"+k); }catch(e){} });
   store.set("resetGen", RESET_GEN);
 }
-const APP_VERSION = "v9";
+const APP_VERSION = "v10";
 function syncNote(msg){ store.set("sync", {msg, at:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}); }
 // Запись идёт GET-запросом: ?key=…&op={…}. Скрипт записывает действие (без дублей по id)
 // и сразу возвращает актуальные отметки.
@@ -370,7 +371,7 @@ function renderList(app){
     <div class="muted small" style="margin-bottom:10px">Нажми на тренировку, чтобы отметить или снять отметку.</div>`;
   for(let k=0;k<TOTAL;k++){
     const s=sessionAt(k);
-    if(k%3===0) html+=`<h2 style="margin-top:14px">Неделя ${s.week+1}</h2>`;
+    if(k%PER_WEEK===0) html+=`<h2 style="margin-top:14px">Неделя ${s.week+1}</h2>`;
     html+=`<button class="daycard" data-k="${k}" style="padding:12px 16px">
       ${done[k]?`<span class="badge">✓ ${esc(pretty(done[k]))}</span>`:(k===n?`<span class="badge" style="background:var(--accent2);color:var(--accent)">сегодня</span>`:"")}
       <span class="muted small">Тренировка ${k+1}</span><br><b style="font-size:19px">${DAYS[s.day].title}</b></button>`;

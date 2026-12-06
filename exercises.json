@@ -35,11 +35,31 @@
   "box_squat": {
     "name": "Приседания до опоры",
     "note": "Садимся на стул и встаём",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/box_squat_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/box_squat.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "counter_push": {
     "name": "Отжимания от столешницы",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/counter_push_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/counter_push.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "glute_bridge": {
     "name": "Ягодичный мост на двух ногах",

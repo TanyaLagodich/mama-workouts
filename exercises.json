@@ -11,6 +11,10 @@
         "src": "videos/ankle_mob.mp4",
         "label": "С объяснением 🔊",
         "sound": true
+      },
+      {
+        "src": "https://youtu.be/sLj6EyCsFAA",
+        "label": "Видео на YouTube"
       }
     ]
   },

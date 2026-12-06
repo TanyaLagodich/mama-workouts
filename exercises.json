@@ -2,7 +2,11 @@
   "ankle_mob": {
     "name": "Мобилизация голеностопа стоя",
     "side": "на каждую ногу",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/ankle_mob.mp4"
+      }
+    ]
   },
   "scap_wall": {
     "name": "Лопаточное касание у стены",

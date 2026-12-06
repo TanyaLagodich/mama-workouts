@@ -64,28 +64,78 @@
   "glute_bridge": {
     "name": "Ягодичный мост на двух ногах",
     "note": "На полу",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/glute_bridge_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/glute_bridge.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "floor_pull": {
     "name": "Подтягивания на полу",
     "note": "Лёжа на спине, вести руки с гантелями по полу",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/floor_pull_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/floor_pull.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "pallof": {
     "name": "Антиротационное удержание",
     "note": "Эспандер на двери, руки перед собой, корпус не поворачивается",
     "side": "на каждую сторону",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/pallof_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/pallof.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "lat_raise": {
     "name": "Отведение гантелей в стороны",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/lat_raise_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/lat_raise.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "eversion": {
     "name": "Эверсия стопы с резинкой",
     "note": "Стопа поворачивается наружу против резинки",
     "side": "на каждую ногу",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/eversion_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/eversion.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "thoracic": {
     "name": "Мобилизация грудного отдела",

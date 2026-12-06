@@ -14,7 +14,7 @@
       },
       {
         "src": "https://youtu.be/sLj6EyCsFAA",
-        "label": "Видео на YouTube"
+        "label": "YouTube"
       }
     ]
   },
@@ -73,6 +73,10 @@
         "src": "videos/glute_bridge.mp4",
         "label": "С объяснением 🔊",
         "sound": true
+      },
+      {
+        "src": "https://youtu.be/kuBw3hC5kbw",
+        "label": "YouTube"
       }
     ]
   },
@@ -104,6 +108,10 @@
         "src": "videos/pallof.mp4",
         "label": "С объяснением 🔊",
         "sound": true
+      },
+      {
+        "src": "https://youtube.com/shorts/0y3-NVOjEG4",
+        "label": "YouTube"
       }
     ]
   },

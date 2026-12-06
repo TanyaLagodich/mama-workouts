@@ -67,6 +67,9 @@
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:16px;opacity:0;transition:opacity .25s;pointer-events:none}
   .toast.show{opacity:1}
   .center{text-align:center}
+  .ytbox{position:relative;aspect-ratio:9/16;max-height:48vh;margin-left:auto;margin-right:auto;display:block;overflow:hidden}
+  .ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ytstart{border:none;color:#fff;font-size:18px;font-weight:700;font-family:inherit;width:100%}
   .vid{width:100%;max-height:48vh;object-fit:contain;border-radius:18px;background:#000;margin-top:14px}
 </style>
 </head>
@@ -204,6 +207,17 @@ function videoList(id){
   if(!Array.isArray(v)) v = [v];
   return v.map(x => typeof x === "string" ? {src:x} : x).filter(x => x && x.src);
 }
+function ytId(u){
+  const m = String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
+  return m ? m[1] : null;
+}
+function isInline(u){ return isFile(u) || !!ytId(u); }
+function mediaHtml(f){
+  if(isFile(f.src)) return `<video class="vid" id="vplayer" src="${esc(f.src)}" ${f.sound?"":"autoplay muted loop"} playsinline controls preload="metadata"></video>`;
+  const ratio = /shorts\//.test(f.src) || f.vertical ? "9/16" : "16/9";
+  return `<div class="vid ytbox" style="aspect-ratio:${ratio}"><iframe src="https://www.youtube-nocookie.com/embed/${ytId(f.src)}?playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+    <a class="small muted" href="${esc(f.src)}" target="_blank" style="display:block;text-align:center;margin-top:6px">Не грузится? Открыть в YouTube</a>`;
+}
 function isFile(u){ return /\.(mp4|mov|m4v|webm)(\?|$)/i.test(u) && !/^https?:/i.test(u); }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function stopTick(){ if(tick){ clearInterval(tick); tick=null; } }
@@ -245,7 +259,7 @@ if(store.get("resetGen", 0) < RESET_GEN){
   ["done","queue","sync"].forEach(k=>{ try{ localStorage.removeItem("mt_"+k); }catch(e){} });
   store.set("resetGen", RESET_GEN);
 }
-const APP_VERSION = "v15";
+const APP_VERSION = "v16";
 function syncNote(msg){ store.set("sync", {msg, at:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}); }
 // Запись идёт GET-запросом: ?key=…&op={…}. Скрипт записывает действие (без дублей по id)
 // и сразу возвращает актуальные отметки.
@@ -399,12 +413,12 @@ function renderWork(app){
     const amount = p.sec ? `${p.val} сек` : `${p.val}`;
     const what = p.sec ? "удерживать" : "повторений";
     const vids = videoList(it.id);
-    const files = vids.filter(v=>isFile(v.src)), links = vids.filter(v=>!isFile(v.src));
+    const files = vids.filter(v=>isInline(v.src)), links = vids.filter(v=>!isInline(v.src));
     html += `<div class="label">${esc(blockTitle(block))}</div>
       <div class="round">${esc(st.info)}</div>
       <div class="exname">${esc(it.name)}</div>
       ${it.note?`<div class="note">${esc(it.note)}</div>`:""}
-      ${files.length ? `<video class="vid" id="vplayer" src="${esc(files[0].src)}" autoplay muted loop playsinline controls preload="metadata"></video>
+      ${files.length ? `<div id="media">${isFile(files[0].src) ? mediaHtml(files[0]) : `<button class="vid ytbox ytstart" data-vf="0">▶ Загрузить видео</button>`}</div>
         ${files.length>1 ? `<div class="chips" style="margin-top:8px">${files.map((f,k)=>`<button class="chip ${k===0?"on":""}" data-vf="${k}" style="padding:8px 0;font-size:15px">${esc(f.label||("Видео "+(k+1)))}</button>`).join("")}</div>` : ""}` : ""}
       <div class="big"><div class="num">${amount}</div><div class="what">${what}</div>
         ${it.side?`<div class="side">${esc(it.side)}</div>`:""}
@@ -433,12 +447,14 @@ function renderWork(app){
 
   if(st.t==="ex"){
     const vids = videoList(st.it.id);
-    const files = vids.filter(v=>isFile(v.src)), links = vids.filter(v=>!isFile(v.src));
+    const files = vids.filter(v=>isInline(v.src)), links = vids.filter(v=>!isInline(v.src));
     app.querySelectorAll("[data-vl]").forEach(b=>b.onclick=()=>window.open(links[+b.dataset.vl].src,"_blank"));
     app.querySelectorAll("[data-vf]").forEach(b=>b.onclick=()=>{
-      const f=files[+b.dataset.vf], v=document.getElementById("vplayer");
-      v.src=f.src; v.muted=!f.sound; v.loop=!f.sound; v.currentTime=0; v.play().catch(()=>{});
-      app.querySelectorAll("[data-vf]").forEach(x=>x.classList.toggle("on", x===b));
+      const k=+b.dataset.vf, f=files[k], box=document.getElementById("media");
+      box.innerHTML = mediaHtml(f);
+      const v=document.getElementById("vplayer");
+      if(v && f.sound){ v.muted=false; v.play().catch(()=>{}); }
+      app.querySelectorAll(".chip[data-vf]").forEach(x=>x.classList.toggle("on", +x.dataset.vf===k));
     });
     const hb=document.getElementById("hold");
     if(hb) hb.onclick=()=>{

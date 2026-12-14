@@ -155,47 +155,142 @@
     "name": "Мобилизация тазобедренного 90/90",
     "note": "Сидя на полу, с опорой на руки сзади",
     "side": "на каждую сторону",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/hip_9090_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/hip_9090.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "hinge_stick": {
     "name": "Наклон на двух ногах с палкой",
     "note": "Учимся наклоняться с ровной спиной",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/hinge_stick_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/hinge_stick.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "band_press": {
     "name": "Жим одной рукой с резинкой",
     "side": "на каждую руку",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/band_press_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/band_press.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "sl_sit": {
     "name": "Присед на одной ноге (обучение)",
     "note": "Садимся на стул на две ноги, встаём с опорой на одну. Вторая нога на носке для равновесия",
     "side": "на каждую ногу",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/sl_sit_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/sl_sit.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      },
+      {
+        "src": "videos/sl_sit_2.mp4",
+        "label": "Ещё объяснение 🔊",
+        "sound": true
+      }
+    ]
   },
   "band_row": {
     "name": "Тяга одной рукой с эспандером",
     "side": "на каждую руку",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/band_row_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/band_row.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "suitcase": {
     "name": "Прогулка «чемоданчик»",
     "note": "Бутылка в одной руке, корпус ровно, не заваливаемся в сторону",
     "side": "на каждую руку",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/suitcase_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/suitcase.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "side_abd": {
     "name": "Отведение бедра лёжа на боку",
     "side": "на каждую ногу",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/side_abd_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/side_abd.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "pull_apart": {
     "name": "Разведение резинки прямым хватом",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/pull_apart_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/pull_apart.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   },
   "calf_raise": {
     "name": "Подъёмы на носки",
     "note": "Держась за стену, медленно, на двух ногах",
-    "videos": []
+    "videos": [
+      {
+        "src": "videos/calf_raise_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/calf_raise.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      }
+    ]
   }
 }

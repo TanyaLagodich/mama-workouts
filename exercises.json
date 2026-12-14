@@ -151,6 +151,15 @@
     "side": "на каждую сторону",
     "videos": [
       {
+        "src": "videos/thoracic_short.mp4",
+        "label": "Движение"
+      },
+      {
+        "src": "videos/thoracic.mp4",
+        "label": "С объяснением 🔊",
+        "sound": true
+      },
+      {
         "src": "https://youtube.com/shorts/nv4kn0WwQtg",
         "label": "YouTube"
       }

@@ -178,6 +178,10 @@
         "src": "videos/hip_9090.mp4",
         "label": "С объяснением 🔊",
         "sound": true
+      },
+      {
+        "src": "https://youtu.be/oPfglU5hyjU",
+        "label": "YouTube"
       }
     ]
   },

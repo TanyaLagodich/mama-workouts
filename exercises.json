@@ -149,7 +149,12 @@
     "name": "Мобилизация грудного отдела",
     "note": "Лёжа на полу",
     "side": "на каждую сторону",
-    "videos": []
+    "videos": [
+      {
+        "src": "https://youtube.com/shorts/nv4kn0WwQtg",
+        "label": "YouTube"
+      }
+    ]
   },
   "hip_9090": {
     "name": "Мобилизация тазобедренного 90/90",
@@ -194,6 +199,10 @@
         "src": "videos/band_press.mp4",
         "label": "С объяснением 🔊",
         "sound": true
+      },
+      {
+        "src": "https://youtube.com/shorts/GbWLxGk-mrc",
+        "label": "YouTube"
       }
     ]
   },
@@ -261,6 +270,10 @@
         "src": "videos/side_abd.mp4",
         "label": "С объяснением 🔊",
         "sound": true
+      },
+      {
+        "src": "https://youtu.be/5K43QMpuN_w",
+        "label": "YouTube"
       }
     ]
   },

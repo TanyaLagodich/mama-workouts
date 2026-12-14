@@ -288,6 +288,10 @@
         "src": "videos/pull_apart.mp4",
         "label": "С объяснением 🔊",
         "sound": true
+      },
+      {
+        "src": "https://youtu.be/DRnGba6tj7U",
+        "label": "YouTube"
       }
     ]
   },

@@ -86,7 +86,9 @@
 /* Сохранение в Google-таблицу. Вставь сюда адрес веб-приложения Apps Script
    (заканчивается на /exec). Пока пусто — всё хранится только в телефоне.
    SYNC_KEY должен совпадать с KEY в скрипте таблицы.                    */
-const SYNC_URL = "https://script.google.com/macros/s/AKfycbzX2VFKpFQNgISoRmFxBmKMP6uIe9SfrqaPC5KvDQ0nwiwI-58gMUe2xKKcJ4kc7Gw/exec";
+// Синхронизация с Google-таблицей выключена: из России не работает.
+// Отметки хранятся только в телефоне, отчёт уходит тренеру через «Поделиться» → Телеграм.
+const SYNC_URL = "";
 const SYNC_KEY = "mama-2026";
 /* ================================================================ */
 
@@ -259,7 +261,7 @@ if(store.get("resetGen", 0) < RESET_GEN){
   ["done","queue","sync"].forEach(k=>{ try{ localStorage.removeItem("mt_"+k); }catch(e){} });
   store.set("resetGen", RESET_GEN);
 }
-const APP_VERSION = "v16";
+const APP_VERSION = "v17";
 function syncNote(msg){ store.set("sync", {msg, at:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}); }
 // Запись идёт GET-запросом: ?key=…&op={…}. Скрипт записывает действие (без дублей по id)
 // и сразу возвращает актуальные отметки.
@@ -384,7 +386,7 @@ function renderRules(app){
     <li>Все движения спокойно, без рывков. С пола и из приседа вставай не резко.</li>
     <li>Вода рядом, пей между сетами.</li>
     <li>Не тренируйся сразу после ночной смены — лучше перенеси на следующий день.</li>
-    <li>В конце ответь на два вопроса и нажми «Готово» — я всё увижу. Видео пары подходов сбоку присылай в чат, они очень помогут.</li>
+    <li>В конце ответь на два вопроса, нажми «Готово» и в открывшемся окне выбери Телеграм и чат со мной. Видео пары подходов сбоку присылай в чат, они очень помогут.</li>
   </ul>
   <div class="spacer"></div>
   <button class="btn" id="ok">Понятно</button>`;
@@ -483,7 +485,7 @@ function go(){
 function today(){ const d=new Date(); return d.toLocaleDateString("ru-RU",{day:"numeric",month:"short"}); }
 
 function reportText(){
-  return `Тренировка: ${DAYS[state.day].title}, неделя ${state.week+1} (${today()})\n`+
+  return `✅ Тренировка ${state.session+1} из ${TOTAL}: ${DAYS[state.day].title}, неделя ${state.week+1} (${today()})\n`+
          `Тяжесть: ${state.rpe?state.rpe+"/10":"—"}\n`+
          `Болело: ${state.pain.trim()||"ничего"}`;
 }
@@ -492,18 +494,29 @@ function renderDone(app){
   keepAwake(false);
   if(!getDone()[state.session]) markDone(state.session);
   app.innerHTML = `<h1 class="center" style="margin-top:24px">Готово! 🎉</h1>
-    <div class="center muted">Тренировка отмечена ✓ Ответь на два вопроса и нажми «Готово».</div>
+    <div class="center muted">Тренировка отмечена ✓ Ответь на два вопроса, нажми «Готово» и выбери Телеграм, чтобы отправить отчёт.</div>
     <h2>Насколько было тяжело?</h2>
     <div class="muted small" style="margin-bottom:8px">1 — совсем легко, 10 — на пределе</div>
     <div class="rpe">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-rpe="${n}" class="${state.rpe===n?"on":""}">${n}</button>`).join("")}</div>
     <h2>Что-нибудь болело?</h2>
     <textarea id="pain" placeholder="Например: голеностоп немного ныл на подъёмах на носки">${esc(state.pain)}</textarea>
     <div class="spacer"></div>
-    <button class="btn" id="home">Готово</button>`;
+    <button class="btn" id="home">Готово — отправить отчёт</button>`;
   app.querySelectorAll("[data-rpe]").forEach(b=>b.onclick=()=>{ state.rpe=+b.dataset.rpe; state.pain=document.getElementById("pain").value; renderDone(app); });
   document.getElementById("pain").oninput=e=>state.pain=e.target.value;
   const sendReport=()=>{ if(!state.reported){ state.reported=true; queueOp({action:"report", session:state.session, rpe:state.rpe||"", pain:(state.pain||"").trim()}); } };
-  document.getElementById("home").onclick=()=>{ sendReport(); state.screen="home"; render(); };
+  document.getElementById("home").onclick=()=>{
+    sendReport();
+    const text = reportText();
+    const goHome = ()=>{ state.screen="home"; render(); };
+    // окно «Поделиться» нужно открыть прямо в обработчике нажатия, иначе iPhone его не покажет
+    if(navigator.share){
+      navigator.share({ text }).then(goHome).catch(goHome);
+    } else {
+      try{ navigator.clipboard.writeText(text).then(()=>toast("Отчёт скопирован — вставь в Телеграм")); }catch(e){}
+      goHome();
+    }
+  };
 }
 
 loadProgram().then(ok=>{ if(!ok) return; render(); flush().then(pull); });

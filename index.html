@@ -261,7 +261,7 @@ if(store.get("resetGen", 0) < RESET_GEN){
   ["done","queue","sync"].forEach(k=>{ try{ localStorage.removeItem("mt_"+k); }catch(e){} });
   store.set("resetGen", RESET_GEN);
 }
-const APP_VERSION = "v17";
+const APP_VERSION = "v18";
 function syncNote(msg){ store.set("sync", {msg, at:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}); }
 // Запись идёт GET-запросом: ?key=…&op={…}. Скрипт записывает действие (без дублей по id)
 // и сразу возвращает актуальные отметки.
@@ -519,7 +519,19 @@ function renderDone(app){
   };
 }
 
-loadProgram().then(ok=>{ if(!ok) return; render(); flush().then(pull); });
+// Страховка: ссылка вида ?done=2 отмечает первые 2 тренировки, если в телефоне их нет.
+// Только добавляет отметки, ничего не стирает.
+function restoreFromLink(){
+  try{
+    const n = parseInt(new URLSearchParams(location.search).get("done"), 10);
+    if(!(n > 0)) return;
+    const d = getDone();
+    let changed = false;
+    for(let k=0; k<Math.min(n, TOTAL); k++){ if(!d[k]){ d[k] = isoToday(); changed = true; } }
+    if(changed){ store.set("done", d); setTimeout(()=>toast("Прогресс восстановлен ✓"), 300); }
+  }catch(e){}
+}
+loadProgram().then(ok=>{ if(!ok) return; restoreFromLink(); render(); flush().then(pull); });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && PROGRAM){ flush().then(pull); } });
 </script>
 </body>
